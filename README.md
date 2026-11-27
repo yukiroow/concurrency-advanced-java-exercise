@@ -20,7 +20,7 @@ git clone https://github.com/yukiroow/concurrency-advanced-java-exercise.git
 
 ### Description
 
-The exercise is a combination of loading data form a WebService(JSON) and File(JSON).
+The exercise is a combination of loading data from a `WebService` (JSON) and `File` (JSON).
 
 The Goal of this activity is to implement the fastest way to load the information from the source data, and all 
 the loaded data must be consolidated to a single XLSX file.
