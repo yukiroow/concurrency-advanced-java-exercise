@@ -26,8 +26,9 @@ public class Main {
         List<Future<PopulationData>> futurePopulationData = new ArrayList<>();
         WebLoader loader = new WebLoader();
         PopulationFileWriter fileWriter = new PopulationFileWriter();
+        int processThreadNum = Runtime.getRuntime().availableProcessors() * 10;
         ExecutorService loaderExecutor = Executors.newFixedThreadPool(2);
-        ExecutorService processExecutor = Executors.newFixedThreadPool(100);
+        ExecutorService processExecutor = Executors.newFixedThreadPool(processThreadNum);
         long totalPopulation = 0;
 
         Future<List<Province>> provincesFuture = loaderExecutor.submit(loader::getProvinces);
