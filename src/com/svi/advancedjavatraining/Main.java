@@ -28,6 +28,7 @@ public class Main {
         PopulationFileWriter fileWriter = new PopulationFileWriter();
         ExecutorService loaderExecutor = Executors.newFixedThreadPool(2);
         ExecutorService processExecutor = Executors.newFixedThreadPool(100);
+        long totalPopulation = 0;
 
         Future<List<Province>> provincesFuture = loaderExecutor.submit(loader::getProvinces);
         Future<List<City>> citiesFuture = loaderExecutor.submit(loader::getCities);
@@ -60,7 +61,9 @@ public class Main {
 
         try {
             for (Future<PopulationData> populationData : futurePopulationData) {
-                fileWriter.addPopulationRecord(populationData.get());
+                PopulationData currPopulationData = populationData.get();
+                totalPopulation = (long) (totalPopulation + currPopulationData.getPopulation());
+                fileWriter.addPopulationRecord(currPopulationData);
             }
             fileWriter.writeToFile();
         } catch (InterruptedException | ExecutionException e) {
@@ -70,6 +73,8 @@ public class Main {
         } finally {
             processExecutor.shutdown();
         }
+
+        System.out.println("Total population: " + totalPopulation);
         // TODO END WORK AREA
 
         long endTime = System.nanoTime();
