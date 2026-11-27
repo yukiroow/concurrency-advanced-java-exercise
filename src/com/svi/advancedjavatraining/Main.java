@@ -9,9 +9,10 @@ import com.svi.advancedjavatraining.utils.PopulationFileWriter;
 import com.svi.advancedjavatraining.utils.WebLoader;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 public class Main {
@@ -21,36 +22,53 @@ public class Main {
         // TODO WORK AREA
         List<Province> allProvinces;
         List<City> allCities;
+        Map<String, List<City>> citiesPerProvince;
+        List<Future<PopulationData>> futurePopulationData = new ArrayList<>();
         WebLoader loader = new WebLoader();
         PopulationFileWriter fileWriter = new PopulationFileWriter();
+        ExecutorService loaderExecutor = Executors.newFixedThreadPool(2);
+        ExecutorService processExecutor = Executors.newFixedThreadPool(100);
 
+        Future<List<Province>> provincesFuture = loaderExecutor.submit(loader::getProvinces);
+        Future<List<City>> citiesFuture = loaderExecutor.submit(loader::getCities);
         try {
-            allProvinces = loader.getProvinces();
-            allCities = loader.getCities();
-        } catch (IOException ioe) {
-            throw new RuntimeException("Failed to load provinces/cities", ioe);
+            allProvinces = provincesFuture.get();
+            allCities = citiesFuture.get();
+        } catch (InterruptedException | ExecutionException e) {
+            throw new RuntimeException("Failed to load provinces/cities", e);
+        } finally {
+            loaderExecutor.shutdown();
         }
 
-        Map<String, List<City>> citiesPerProvince = allCities.stream().collect(Collectors.groupingBy(City::getProvince));
+        citiesPerProvince = allCities.stream().collect(Collectors.groupingBy(City::getProvince));
 
-        try {
-            for (Province province : allProvinces) {
-                String currProvinceKey = province.getKey();
-                String currProvinceName = province.getName();
+        for (Province province : allProvinces) {
+            String currProvinceKey = province.getKey();
+            String currProvinceName = province.getName();
 
-                List<City> provinceCities = citiesPerProvince.get(currProvinceKey);
-                for (City city : provinceCities) {
+            List<City> provinceCities = citiesPerProvince.get(currProvinceKey);
+            for (City city : provinceCities) {
+                futurePopulationData.add(processExecutor.submit(() -> {
                     JSONFileReader fileReader = new JSONFileReader(currProvinceName, city.getName());
                     CityInfo cityInfo = fileReader.getData();
                     long population = cityInfo != null ? (long) cityInfo.getPopulation() : 0;
 
-                    fileWriter.addPopulationRecord(new PopulationData(currProvinceName, city.getName(), population));
-                }
+                    return new PopulationData(currProvinceName, city.getName(), population);
+                }));
             }
+        }
 
+        try {
+            for (Future<PopulationData> populationData : futurePopulationData) {
+                fileWriter.addPopulationRecord(populationData.get());
+            }
             fileWriter.writeToFile();
+        } catch (InterruptedException | ExecutionException e) {
+            throw new RuntimeException("There was a problem while reading the population data.", e);
         } catch (IOException ioe) {
-            throw new RuntimeException("There was a problem while processing the XLSX file.", ioe);
+            throw new RuntimeException("There was a problem while writing the XLSX file.", ioe);
+        } finally {
+            processExecutor.shutdown();
         }
         // TODO END WORK AREA
 
