@@ -19,7 +19,7 @@ public class Main {
     public static void main(String[] args) {
         long startTime = System.nanoTime();
 
-        // TODO WORK AREA
+        // WORK AREA
         List<Province> allProvinces;
         List<City> allCities;
         Map<String, List<City>> citiesPerProvince;
@@ -75,7 +75,7 @@ public class Main {
         }
 
         System.out.println("Total population: " + totalPopulation);
-        // TODO END WORK AREA
+        // END WORK AREA
 
         long endTime = System.nanoTime();
         long totalTime = endTime - startTime;
